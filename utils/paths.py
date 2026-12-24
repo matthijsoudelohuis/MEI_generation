@@ -37,9 +37,23 @@ def goto_repo_root():
     return root
 
 
-def output_dir(*subdirs, create=True):
-    """Return 3_output/<subdirs...> as a string, creating it by default."""
-    path = OUTPUT_ROOT.joinpath(*subdirs)
+def _make(path, create):
     if create:
         path.mkdir(parents=True, exist_ok=True)
     return str(path)
+
+
+def pipeline_dir(script, *subdirs, create=True):
+    """Return 2_pipeline/<script>/<subdirs...> as a string, creating it by default.
+
+    For the analysis scripts (01-03, ...): each writes only into its own folder, named after the script stem,
+    with out/ (figures, small tables; png/csv/md committed) and store/ (large or regenerable results, local).
+    Pass the name as a string, e.g. pipeline_dir('03a_IM_linearRF', 'out'), not __file__ (unreliable in
+    interactive cells). The model pipeline (04-08) writes to 2_pipeline/runs/<RUN_NAME>/ instead.
+    """
+    return _make(PIPELINE_ROOT.joinpath(Path(script).stem, *subdirs), create)
+
+
+def output_dir(*subdirs, create=True):
+    """Return 3_output/<subdirs...> as a string, creating it by default."""
+    return _make(OUTPUT_ROOT.joinpath(*subdirs), create)

@@ -108,6 +108,14 @@ others can generate MEIs from them; add new ones the same way only when they sho
   referenced by path string in the MEI config).
 - `paths.py` (repo root, see below), `imagelib.py` (natural images), `rf_lib.py`, `pair_lib.py`, `tuning.py`,
   `psth.py`, `filter_lib.py`, `explorefigs.py`, `plotting_style.py`.
+- From the shared-gain repo (`oudelohuis-et-al-2027-shared-gain/sharedgain/utils`, copied December 2026 for the
+  analysis scripts 01-03): `plot_lib.py` (newer `plotting_style`: colors, `panel_figsize`, `my_savefig`),
+  `params.py` (shared analysis parameters, `params` dict), `gain_lib.py` (population rate, population coupling,
+  gain models), `corr_lib.py` (signal/noise correlations), `nonlin_lib.py` (output nonlinearities for LNP),
+  `regress_lib.py` (ridge `LM`, `EV`, decoders), `shuffle_lib.py`; `rf_lib.linear_RF_cv`. They are copies, not
+  kept in sync with shared-gain. `statannotations` is not installed (it clashes with seaborn 0.13):
+  `plot_lib.Annotator` is a stub that raises when used.
+- `paths.pipeline_dir(script, 'out'|'store')` — output folder of an analysis script, `2_pipeline/<script>/`.
 - `mapping.py` — vendored rastermap code (not imported anywhere; `explorefigs.py` uses the pip `rastermap`).
 
 ## Conventions

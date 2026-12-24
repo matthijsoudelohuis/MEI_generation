@@ -538,3 +538,62 @@ def estimate_rf_IM(ses,show_fig=False):
 #                     # ses.celldata.loc[iN,'rf_el_F']          = np.nanmedian(ses.celldata.loc[ses.celldata[idx_near_Fneu].index,'rf_el_Fneu'])
 #                     # ses.celldata.loc[iN,'rf_r2_F']           = 0.0009
 #     return sessions
+
+
+# --- Copied from the shared-gain repo (sharedgain/utils/rf_lib.py); used by 1_scripts/03_linear_RF/03b_IM_LNP.py ---
+def linear_RF_cv(Y, IMdata, lam=0.05,nsub=3,kfold=2):
+    """
+    Compute a linear approximation of the receptive field (RF) from the natural image responses
+    Crossvalidated version
+    Parameters
+    ----------
+    Y : array with shape (K,N)
+        The neural responses to N natural images
+    IMdata : array with shape (H, W, K)
+        The natural image data of shape H x W x K 
+        where H is the height of the image, W is the width of the image, and K is the number of images
+    lam : float, default=0.05
+        The regularization parameter for the multiple linear regression
+    nsub : int, default=3
+        The downsampling factor for the natural images
+
+    Returns
+    -------
+    cRF : array with shape (Ly, Lx, N)
+        The linear approximation of the receptive field
+    Y_hat : array with shape (K,N)
+        The predicted neural responses
+    """
+
+    from sklearn.model_selection import KFold
+    from utils.regress_lib import LM   # local: regress_lib imports rf_lib
+
+    IMdata              = IMdata[::nsub, ::nsub, :]         #subsample the natural images
+    Ly,Lx,K             = np.shape(IMdata)                  #get dimensions
+    X                   = np.reshape(IMdata, (Ly*Lx, K)).T  #X is now pixels by images matrix
+    X                   = X / np.linalg.norm(X, axis=0)     # normalize the pixels in each image
+    assert np.shape(Y)[0] == np.shape(X)[0], 'Number of neuronal responses does not match number of images'
+
+    K,N                 = np.shape(Y)        # K is the number of images, N is the number of neurons
+    Y_hat               = np.full((K,N),np.nan)
+
+    kf = KFold(n_splits=kfold, shuffle=True)
+
+    B_hat_folds = np.full((Ly*Lx,N,kfold),np.nan)
+
+    for i, (train_index, test_index) in enumerate(kf.split(X)):
+
+        X_train, X_test = X[train_index], X[test_index]
+        Y_train, Y_test = Y[train_index], Y[test_index]
+
+        B_hat               = LM(Y_train, X_train, lam=lam)     #fit multiple linear regression (with ridge penalty)
+
+        Y_hat[test_index,:] = X_test @ B_hat         #predict the trial to trial response from the low rank coefficients
+        
+        B_hat_folds[:,:,i] = B_hat
+
+    B_hat   = np.nanmean(B_hat_folds, axis=2)
+
+    cRF         = np.reshape(B_hat, (Ly,Lx, N)) #reshape the low rank coefficients to the image space
+
+    return cRF,Y_hat

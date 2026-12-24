@@ -32,8 +32,9 @@ dependencies:
     - rastermap==0.9.1
     - opencv-python-headless==4.7.0.72   # cv2, 10_Fourier
     - umap-learn                          # 09_UMAP, 10_Fourier
-    - datajoint==0.14.2
+    - statsmodels==0.14.1                 # utils/corr_lib
     - nnfabrik==0.2.1
-    - mei @ git+https://github.com/sinzlab/mei.git
+    - gitpython==3.1.43                   # needed by nnfabrik
+    - mei @ git+https://github.com/sinzlab/mei.git   # pulls datajoint<=0.12.9 (do not pin a newer one)
     # neuralpredictors is not installed from pip: the repo has its own, modified copy (utils/neuralpredictors/).
     - -e .
