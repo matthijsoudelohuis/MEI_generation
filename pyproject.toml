@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=67", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meigeneration"
+version = "0.1.0"
+requires-python = ">=3.8"
+
+[tool.setuptools.packages.find]
+where = ["."]
+# Only the libraries are installed; analysis scripts live in 1_scripts/ and are run, not imported.
+# utils/ holds all library code: Session loading, sensorium model/dataloaders, MEI gradient ascent, and
+# utils/neuralpredictors/ (a modified copy of the sinzlab package). Model configs refer to functions by dotted path
+# (dataset_fn: utils.sensorium.datasets.static_loaders), so moving a module means updating those strings too.
+include = ["utils*"]

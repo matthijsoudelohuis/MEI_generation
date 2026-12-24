@@ -4,7 +4,7 @@ data_sets:
 - all
 
 ### Dataloader
-dataset_fn: sensorium.datasets.static_loaders
+dataset_fn: utils.sensorium.datasets.static_loaders
 
 dataset_config:
   normalize: True
@@ -22,7 +22,7 @@ dataset_config:
   ensemble_nr: 0
 
 ### Model
-model_fn: sensorium.models.modulated_stacked_core_full_gauss_readout
+model_fn: utils.sensorium.models.modulated_stacked_core_full_gauss_readout
 model_seed: 100
 model_config:
   pad_input: False
@@ -61,7 +61,7 @@ use_pretrained_core: False
 pretrained_model_file: no_file
 
 ### Trainer
-trainer_fn: sensorium.training.standard_trainer
+trainer_fn: utils.sensorium.training.standard_trainer
 
 trainer_config:
   max_iter: 200

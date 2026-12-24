@@ -1,11 +1,11 @@
 ## Configuration file for the run
 
-RUN_NAME_S: [MEI_in_vivo_validation_dark_reared,] # MUST be set. Creates a subfolder in the runs folder with this name, containing data, saved models, etc. IMPORTANT: all values in this folder WILL be deleted.
+RUN_NAME_S: [MEI_in_vivo_validation_dark_reared,] # MUST be set. Creates a subfolder in the 2_pipeline/runs folder with this name, containing data, saved models, etc. IMPORTANT: all values in this folder WILL be deleted.
 # RUN_NAME_S: [MEI_in_vivo_validation_with_grid_mean_predictor_second_step] # MUST be set. Creates a subfolder in the runs folder with this name, containing data, saved models, etc. IMPORTANT: all values in this folder WILL be deleted.
 
   # Also, prepends the current area_of_interest + '_'. Either a string or a list of strings.
 ASK_FOR_CONFIRMATION: False # If True, will ask for user configuration before running preprocessing, training, etc. If False, will just continue (useful for overnight runs)
-RUN_FOLDER_OVERWRITE: null # null (or empty string), string, or list of strings with folders where to save the run, which includes its data, etc. Using this does not add on the RUN_NAME to the end of the string. If relative, should be relative to the Petreanu_MEI_generation root folder. If none, defaults to: 'runs/RUN_NAME'
+RUN_FOLDER_OVERWRITE: null # null (or empty string), string, or list of strings with folders where to save the run, which includes its data, etc. Using this does not add on the RUN_NAME to the end of the string. If relative, should be relative to the Petreanu_MEI_generation root folder. If none, defaults to: '2_pipeline/runs/RUN_NAME'
   # If string: area appended to the end of the string. If list: has to be one entry per areas_of_interest.
 
 model:
@@ -42,10 +42,10 @@ dev:
   num_models: 5 # number of models to run, which are then used in the ensemble. Max: 5.
 
 ### DO NOT TOUCH AFTER THIS LINE! THESE VALUES ARE PROGRAMATICALLY UPDATED DURING RUNS
-### Conversely: if you want to run a specific run, change these values. See in `0. run_pipeline.py` how they're set and generated.
+### Conversely: if you want to run a specific run, change these values. See in `1_scripts/00_deprecated/00a_run_pipeline.py` how they're set and generated.
 current_vals:
   RUN_NAME: PM_MEI_in_vivo_validation_dark_reared
-  RUN_FOLDER: runs/PM_MEI_in_vivo_validation_dark_reared
+  RUN_FOLDER: 2_pipeline/runs/PM_MEI_in_vivo_validation_dark_reared
   area_id: 0             # which area currently to work on
   data:
     area_of_interest: PM

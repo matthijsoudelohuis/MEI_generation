@@ -1,4 +1,56 @@
-data
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+
+# C extensions
+*.so
+
+# Distribution / packaging
+bin/
+build/
+develop-eggs/
+dist/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Data (repo-root data/, and every run's data/ and data_preprocessed/ input folders)
+/data/
 */data
 *.npy
-*.pt
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# 2_pipeline/<script>/: one folder per script in 1_scripts/, fully regenerable by re-running it.
+# Commit only the png figures, csv tables and md reports under out/; everything in store/ (model fits,
+# datasets, caches) and all other file types (pdf, npz, pkl, ...) stay local.
+2_pipeline/**
+!2_pipeline/*/
+!2_pipeline/*/out/
+!2_pipeline/*/out/**/
+!2_pipeline/*/out/**/*.png
+!2_pipeline/*/out/**/*.csv
+!2_pipeline/*/out/**/*.md
+
+# 2_pipeline/runs/<RUN_NAME>/: one folder per model run, shared by the steps 04-08.
+# Exception to the rule above: results, figures, MEI images and configs are committed; the run's data and
+# large intermediates (*.npy) are not. Trained models and MEIs (*.pth) are not added by default either;
+# the ones that are shared were added on purpose with `git add -f`.
+!2_pipeline/runs/**/
+!2_pipeline/runs/**/*.png
+!2_pipeline/runs/**/*.jpg
+!2_pipeline/runs/**/*.csv
+!2_pipeline/runs/**/*.md
+!2_pipeline/runs/**/*.yaml
+!2_pipeline/runs/**/*.pkl
+2_pipeline/runs/*/data/
+2_pipeline/runs/*/data_preprocessed/
+
+# 3_output/: finished publication figures are committed as PDF

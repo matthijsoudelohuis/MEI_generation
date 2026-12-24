@@ -20,7 +20,7 @@ from scipy.stats import zscore,ttest_rel
 from utils.imagelib import load_natural_images
 from utils.pair_lib import *
 from utils.tuning import mean_resp_image
-from loaddata.session import Session
+from utils.session import Session
 
 def plot_rf_plane(celldata,r2_thr=0,rf_type='Fneu', suffix=None, dataset=None, area_s_of_interest=None):
     

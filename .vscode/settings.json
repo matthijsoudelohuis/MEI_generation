@@ -1,0 +1,7 @@
+{
+    "editor.largeFileOptimizations": false,
+    "python-envs.defaultEnvManager": "ms-python.python:conda",
+    "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "python.defaultInterpreterPath": "C:\\Users\\Matthijs\\miniconda3\\envs\\meigeneration\\python.exe",
+    "jupyter.notebookFileRoot": "${workspaceFolder}"
+}
