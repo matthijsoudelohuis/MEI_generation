@@ -21,7 +21,7 @@ from scipy.stats import zscore, wilcoxon
 
 from utils.datasets import load_dataset
 from utils.imagelib import load_natural_images
-from utils.rf_lib import (linear_RF_cv, linear_rf_maps, fit_maps, im_grid_to_screen, map_extent)
+from utils.rf_lib import (linear_RF_cv, linear_rf_maps, fit_maps, im_grid_to_screen, map_extent, IM_EL_LIMS)
 from utils.plot_lib import *  # colors, my_savefig
 from utils.paths import pipeline_dir
 
@@ -37,8 +37,9 @@ from utils.paths import pipeline_dir
 #    random other neuron of the same area and session.
 # The sparse-noise fit itself needs the raw data and is not rerun; the mapped RF is the one in celldata. In LPE10885
 # the natural-image RF of IMrfdata.csv overwrites rf_az_F/rf_el_F when loading; the mapped one is rf_az_F_old there.
-# Result (Dec 2026): azimuth agrees (V1 r = 0.87) but elevation is mirrored (r = -0.89): either the image rows or
-# the sparse-noise elevation are upside down. Flipping the linear RF elevation brings V1 to a median of 7 deg.
+# The sparse-noise elevation in celldata is upside down: it is flipped about the screen center here
+# (el -> -16.7 + 50.2 - el, MAP_EL_FLIP). Before the flip the elevations were mirrored (V1 r = -0.89, median
+# distance 25 deg); azimuth needs no correction.
 
 figdir      = pipeline_dir('03a_linearRF', 'out')
 storedir    = pipeline_dir('03a_linearRF', 'store')
@@ -57,6 +58,7 @@ ALPHA       = 0.01      # false-positive rate of the r2 threshold
 NSHUF       = 5
 NULL_NCELLS = 200
 MAP_R2_THR  = 0.2       # sparse-noise fit r2 to count the mapped RF as good (rf-geometry params rf_r2_thr)
+MAP_EL_FLIP = True      # the sparse-noise elevation in celldata is upside down: flip it about the screen center
 OVERWRITE   = False
 np.random.seed(0)       # KFold(shuffle=True) in linear_RF_cv uses the global seed
 
@@ -117,7 +119,7 @@ for ses in sessions:
     cd['linrf_rcv']     = rowcorr(Y, Y_hat)
     az_col, el_col      = SESSIONS[ses.sid]
     cd['map_az']        = cd[az_col]
-    cd['map_el']        = cd[el_col]
+    cd['map_el']        = (IM_EL_LIMS[0] + IM_EL_LIMS[1] - cd[el_col]) if MAP_EL_FLIP else cd[el_col]
     cd['map_good']      = cd['rf_r2_F'] > MAP_R2_THR
     cd['dist_map']      = np.hypot(cd['linrf_az'] - cd['map_az'], cd['linrf_el'] - cd['map_el'])
     cRFs[ses.sid], nulls[ses.sid] = cRF, null
@@ -172,7 +174,7 @@ for i, ses in enumerate(sessions):
     ax.set_ylim(ext[2:])
     ax.set_title('|RF| smoothed, r2 %.2f (thr %.2f)\ndistance to mapped RF %.1f deg'
                  % (c['linrf_r2'], c['linrf_r2thr'], c['dist_map']), fontsize=8)
-    ax.legend(fontsize=6, loc='lower right', frameon=False, labelcolor='w')
+    ax.legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1), frameon=False, borderaxespad=0)
     for ax in axes[i, :2]:
         ax.axvline(45, color='k', ls=':', lw=0.8)   # monitor edge
     if i == len(sessions) - 1:
@@ -249,7 +251,7 @@ for k, (var, lims) in enumerate([('az', (-20, 140)), ('el', (-20, 50))]):
     ax.set_xlim(lims)
     ax.set_ylim(lims)
     ax.set_aspect('equal')
-    ax.set_xlabel('Sparse noise %s (deg)' % var)
+    ax.set_xlabel('Sparse noise %s (deg)%s' % (var, ' (flipped)' if var == 'el' and MAP_EL_FLIP else ''))
     ax.set_ylabel('Linear RF %s (deg)' % var)
     ax.legend(frameon=False, fontsize=7, markerscale=3)
     if var == 'az':

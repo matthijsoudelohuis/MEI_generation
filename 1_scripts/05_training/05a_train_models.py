@@ -21,9 +21,18 @@ num_models = run_config['dev']['num_models']
 
 print(f'Starting training for {RUN_NAME}')
 
+failed = []
 for i in range(num_models):
-    subprocess.run([sys.executable, '1_scripts/05_training/05b_train_model.py', \
+    result = subprocess.run([sys.executable, '1_scripts/05_training/05b_train_model.py', \
                     '-m', f'config_m4_ens{i}', \
                     '-l', RUN_FOLDER, \
                     '-dl', f'{RUN_FOLDER}/data', \
                     '-iwm', str(True) if run_config['model']['init_w_mean_activity'] else str(False)])
+    if result.returncode != 0:
+        print(f'Training config_m4_ens{i} FAILED (exit code {result.returncode}); continuing with the next model')
+        failed.append(i)
+
+if failed:
+    raise RuntimeError(f'Training failed for ensemble members {failed} of {RUN_NAME}: see the output above. '
+                       f'06a/07a need all {num_models} models in {RUN_FOLDER}/config_m4_ens<i>/.')
+print(f'All {num_models} models of {RUN_NAME} trained')

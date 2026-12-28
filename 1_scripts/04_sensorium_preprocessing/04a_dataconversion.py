@@ -154,20 +154,18 @@ for ises in tqdm(range(nSessions)):    # iterate over sessions
 #     sessions[ises].load_respmat(calciumversion='deconv',keepraw=False)
 
 def replace_nan_with_avg(arr):
-    arr = arr.copy()  # Copy the array to avoid modifying the original
-    nan_indices = np.where(np.isnan(arr))[0]  # Get indices of NaN values
-
-    for i in nan_indices:
-        # Handle cases where NaN is at the start or end of the array
-        if i == 0:
-            arr[i] = arr[i + 1]
-        elif i == len(arr) - 1:
-            arr[i] = arr[i - 1]
-        else:
-            # Replace NaN with the average of adjacent values
-            arr[i] = np.nanmean([arr[i - 1], arr[i + 1]])
-
-    return arr
+    """Fill NaNs along axis 0, separately for every column: linear interpolation between the nearest finite rows
+    (a single NaN gets the average of its two neighbors), the nearest finite value at the start and end.
+    Columns without any finite value stay NaN. Works on 1D and 2D arrays; returns a copy."""
+    arr = np.array(arr, dtype=float)  # copy
+    flat = arr.reshape(arr.shape[0], -1)
+    idx = np.arange(flat.shape[0])
+    for j in range(flat.shape[1]):
+        col = flat[:, j]
+        ok = np.isfinite(col)
+        if ok.any() and not ok.all():
+            col[~ok] = np.interp(idx[~ok], idx[ok], col[ok])
+    return flat.reshape(arr.shape)
 
 # Save behavior data in sensorium format
 
@@ -342,9 +340,7 @@ for sess, sess_obj in zip(session_list, sessions):
 
     if keep_behavioral_info:
         pupil_center = replace_nan_with_avg(pupil_center)
-
-        while np.isnan(pupil_center).any():
-            pupil_center = replace_nan_with_avg(pupil_center)
+        assert not np.isnan(pupil_center).any(), f'Pupil x or y is all NaN in session {sess[0]}/{sess[1]}'
     else:
         pupil_center = np.random.default_rng().normal(size=pupil_center.shape)
 
@@ -470,7 +466,7 @@ for sess, sess_obj in zip(session_list, sessions):
     os.makedirs(folder, exist_ok=True)
 
     responses = sess_obj.respmat
-    responses = replace_nan_with_avg(responses)
+    responses = replace_nan_with_avg(responses.T).T  # neurons x trials: fill along trials, per neuron
 
     celldata = sess_obj.celldata.copy()
 

@@ -9,6 +9,7 @@ Created by Anastasia Simonoff (October 2024) from the notebooks of Adrian Roggen
 
 import sys
 import os
+import torch
 import shutil
 import numpy as np
 import glob
@@ -56,6 +57,10 @@ shutil.copytree(INPUT_FILES, f'{RUN_FOLDER}/data')
 # This notebook reads in the individual trial files and saves one larger file which contains all trials. The data is saved in the folder merged_data with the file name corresponding to the variable
 
 set_seed(4534)
+
+# The model pass in part 3 only normalizes the data: it runs on the CPU when there is no GPU.
+DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
+print(f'Device: {DEVICE}')
 
 # Add folders two levels deep from INPUT_FILES into a list
 data_folder_in = f'{RUN_FOLDER}/data'
@@ -173,6 +178,7 @@ dataset_config = {'paths': folders,
                   'preload_from_merged_data': True,
                   'adjusted_normalization': True,  # new normalization for behavior variables
                   'include_trial_id': True,
+                  'cuda': DEVICE == 'cuda',  # where the dataloader puts the tensors
                   }
 
 dataloaders = get_data(dataset_fn, dataset_config)
@@ -208,7 +214,7 @@ model = get_model(model_fn=model_fn,
 # get all data from dataloader and model after passing normalization
 
 # calculate predictions per dataloader
-results = prediction.all_predictions_with_trial(model, dataloaders)
+results = prediction.all_predictions_with_trial(model, dataloaders, device=DEVICE)
 
 # merge predictions, sort in time and add behavioral variables
 merged = prediction.merge_predictions(results)
@@ -398,7 +404,7 @@ def extract_response_t_and_t_plus_one(activity, trial_type):
 
     # find pairs of t and t+1 that are both in the training data
     for i in range(1, len(trial_type)):
-        if (trial_type[i-1] < 2) and (trial_type[i-1] < 2):
+        if (trial_type[i-1] < 2) and (trial_type[i] < 2):
             t_list.append(i-1)
             t_one_list.append(i)
 
