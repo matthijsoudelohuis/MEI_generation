@@ -19,7 +19,7 @@ from utils.rf_lib import *
 from utils.params import params
 from utils.paths import pipeline_dir
 
-figdir = pipeline_dir('06c_rf_match_IM_RF','out')
+figdir = pipeline_dir('06c_rf_match_RF','out')
 
 # %% Load IM session with receptive field mapping ################################################
 session_list = np.array([['LPE10885', '2023_10_20']])

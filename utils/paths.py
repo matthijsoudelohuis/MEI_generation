@@ -48,7 +48,7 @@ def pipeline_dir(script, *subdirs, create=True):
 
     For the analysis scripts (01-03, ...): each writes only into its own folder, named after the script stem,
     with out/ (figures, small tables; png/csv/md committed) and store/ (large or regenerable results, local).
-    Pass the name as a string, e.g. pipeline_dir('03a_IM_linearRF', 'out'), not __file__ (unreliable in
+    Pass the name as a string, e.g. pipeline_dir('03a_linearRF', 'out'), not __file__ (unreliable in
     interactive cells). The model pipeline (04-08) writes to 2_pipeline/runs/<RUN_NAME>/ instead.
     """
     return _make(PIPELINE_ROOT.joinpath(Path(script).stem, *subdirs), create)

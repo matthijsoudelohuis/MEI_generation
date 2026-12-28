@@ -10,7 +10,7 @@ current_path = goto_repo_root()
 
 # list of locations (relative to the repo root), in order, of the python scripts to be run
 files_list = [
-    '1_scripts/04_sensorium_preprocessing/04a_IM_dataconversion.py',
+    '1_scripts/04_sensorium_preprocessing/04a_dataconversion.py',
     '1_scripts/04_sensorium_preprocessing/04b_preprocess_data.py',
     '1_scripts/05_training/05a_train_models.py',
     '1_scripts/06_evaluation/06a_evaluate.py',

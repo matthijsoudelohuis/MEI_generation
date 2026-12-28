@@ -27,7 +27,7 @@ from utils.corr_lib import mean_resp_image
 from utils.params import params
 from utils.paths import pipeline_dir
 
-figdir = pipeline_dir('01b_IM_example_trace', 'out')
+figdir = pipeline_dir('01b_example_trace', 'out')
 
 #%% Load one session with traces, and compute the response matrix (neurons x trials, 0-0.75 s after onset):
 session_list        = np.array([['LPE11086', '2023_12_16']])

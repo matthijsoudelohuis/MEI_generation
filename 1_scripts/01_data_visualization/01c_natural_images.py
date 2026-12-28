@@ -22,7 +22,7 @@ from utils.imagelib import load_natural_images
 from utils.plot_lib import my_savefig
 from utils.paths import pipeline_dir
 
-figdir = pipeline_dir('01c_IM_natural_images', 'out')
+figdir = pipeline_dir('01c_natural_images', 'out')
 
 #%% Load the images: (68 elevation pixels, 270 azimuth pixels, 2800 images)
 natimgdata = load_natural_images()

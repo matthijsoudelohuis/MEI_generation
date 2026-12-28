@@ -17,9 +17,10 @@ Matthijs Oude Lohuis, 2023, Champalimaud Center
 #%%
 from utils.paths import goto_repo_root
 goto_repo_root()
+import os
 import numpy as np
 import pandas as pd
-from utils.session_info import load_sessions
+from utils.session_info import load_sessions, filter_sessions
 from utils.psth import compute_respmat
 
 pd.set_option('display.width', 200)
@@ -28,7 +29,48 @@ pd.set_option('display.max_columns', 12)
 protocol        = 'IM'
 session_list    = np.array([['LPE11086', '2023_12_16']])  # [animal_id, session_date]
 
-#%% Lazy load: sessiondata, trialdata and celldata only (fast):
+#%% Overview of all IM sessions (lazy load of every session: sessiondata, trialdata, celldata):
+allsessions, nAll = filter_sessions(protocols=protocol)
+rows = []
+for s in allsessions:
+    reps     = s.trialdata['ImageNumber'].value_counts()             # showings per image
+    raw_cols = pd.read_csv(os.path.join(s.data_folder, 'celldata.csv'), nrows=0).columns
+    rows.append({'session_id':      s.sessiondata['session_id'][0],
+                 'n_trials':        len(s.trialdata),
+                 'n_images':        len(reps),
+                 'repeats':         ', '.join('%d images x%d' % (n, r) for r, n in reps.value_counts().sort_index().items()),
+                 'n_neurons':       len(s.celldata),
+                 'IM_RF':           os.path.exists(os.path.join(s.data_folder, 'IMrfdata.csv')),
+                 'RF_mapping':      'rf_r2_F' in raw_cols})
+overview = pd.DataFrame(rows)
+print('\n===== %d IM sessions =====' % nAll)
+print(overview.to_string(index=False))
+
+# Image set: earlier sessions show 2800 images twice; later ones 2400 images: 2300 twice and 100 ten times
+# (the 100 often-repeated images allow trial-to-trial variability estimates per image).
+has10 = overview['repeats'].str.contains('x10')
+print('\nSessions with 100 images x10 repeats: %s' % ', '.join(overview.loc[has10, 'session_id']))
+print('Sessions with every image x2:          %s' % ', '.join(overview.loc[~has10, 'session_id']))
+
+# RFs: IMrfdata.csv (IM_RF) holds RFs estimated from the natural-image responses (rf_az_F, rf_el_F, rf_sz_F,
+# rf_p_F). RF_mapping: Gaussian RF fits from a separate RF-mapping protocol on the same day,
+# stored in celldata.csv itself (rf_az/el/sx/sy/r2 for F, Fneu, and in some sessions Fsmooth).
+print('\nSessions with RF mapping (fits in celldata.csv): %s'
+      % ', '.join(overview.loc[overview['RF_mapping'], 'session_id']))
+for i, row in overview[overview['RF_mapping']].iterrows():
+    s        = allsessions[i]   # overview rows are in the order of allsessions
+    raw      = pd.read_csv(os.path.join(s.data_folder, 'celldata.csv'), usecols=['rf_r2_F'])
+    pmaps    = os.path.exists(os.path.join(s.data_folder, 'RF_F_pmaps_on.npy'))
+    print('  %s: %d of %d neurons with an RF fit (rf_r2_F not NaN); RF p-value maps (RF_F_pmaps_*.npy): %s'
+          % (row['session_id'], raw['rf_r2_F'].notna().sum(), len(raw), pmaps))
+    if row['IM_RF']:
+        # Session.load_data joins IMrfdata onto celldata with lsuffix='_old': in this session rf_az_F/rf_el_F
+        # become the natural-image RF and the mapped ones are renamed rf_az_F_old/rf_el_F_old, while
+        # rf_sx_F/rf_sy_F/rf_r2_F stay from the mapping. Use the _old columns for the mapped RF position.
+        print('    NB: also has IMrfdata.csv -> after loading, rf_az_F/rf_el_F are the natural-image RF, '
+              'the mapped RF is in rf_az_F_old/rf_el_F_old')
+
+#%% Lazy load of one example session:
 sessions, nSessions = load_sessions(protocol, session_list)
 ses = sessions[0]
 

@@ -25,7 +25,7 @@ from utils.regress_lib import *
 from utils.params import params
 from utils.paths import pipeline_dir
 
-figdir = pipeline_dir('03b_IM_LNP','out')
+figdir = pipeline_dir('03b_LNP','out')
 
 #%% ################################################
 session_list        = np.array([['LPE11086_2023_12_16']])

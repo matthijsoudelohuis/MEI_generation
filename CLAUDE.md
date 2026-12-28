@@ -12,8 +12,8 @@ Oude Lohuis, building on Adrian Roggenbach's adaptation of the Sensorium 2022 mo
 sinzlab `neuralpredictors` (modified copy in `utils/`), `nnfabrik` and `mei` packages.
 
 It is a research codebase, not an application: no test suite, linter, or CLI entry point. The model steps
-(04-07) are scripts that can be run one after another; the analyses and the `.ipynb` versions of the steps are
-notebooks.
+(04-07) are scripts that can be run one after another. All steps are `.py` scripts with `#%%` cells (the notebooks
+were removed in December 2026; the notebook-only analyses 04c, 06b, 07c, 08b, 09a, 10a are in git history).
 
 Remotes: `origin` is Matthijs's fork, `upstream` is `ananaphasia/Petreanu_MEI_generation` (Anastasia).
 
@@ -22,7 +22,7 @@ Remotes: `origin` is Matthijs's fork, `upstream` is `ananaphasia/Petreanu_MEI_ge
 - Conda env `meigeneration`, defined in `env_trimmed.yml` (Python 3.8, torch 2.4.0 cu124, nnfabrik, mei from
   GitHub). Create with `conda env create -f env_trimmed.yml`, then register the kernel once:
   `conda run -n meigeneration python -m ipykernel install --user --name meigeneration --display-name "Python (meigeneration)"`.
-  `.vscode/settings.json` points VS Code at this env; the notebooks use the `meigeneration` kernel.
+  `.vscode/settings.json` points VS Code at this env; the interactive window uses the `meigeneration` kernel.
 - The repo is installed in editable mode (`-e .`, in the yml). `pyproject.toml` installs the libraries only:
   `utils` (all library code, incl. `utils.sensorium` and `utils.neuralpredictors`). After adding a top-level
   package, re-run `pip install -e .` in the env: the editable install maps package names to folders.
@@ -42,7 +42,7 @@ Remotes: `origin` is Matthijs's fork, `upstream` is `ananaphasia/Petreanu_MEI_ge
 ## Repository layout
 
 ```
-1_scripts/<NN_step>/<NNx_name>.{py,ipynb}   scripts and notebooks, numbered by analysis step
+1_scripts/<NN_step>/<NNx_name>.py          scripts, numbered by analysis step
 2_pipeline/runs/<RUN_NAME>/                 one folder per model run: data, trained models, results, MEIs
 3_output/figures/                           finished figures for papers/presentations
 run_config.yaml                             THE configuration of a model run (read by steps 04-08)
@@ -53,29 +53,28 @@ naturalimages/                              the natural-image stimulus set (imag
 
 ### `1_scripts/` — steps
 
-The two-digit number gives the order; the letter orders files within a step. A `.py` and an `.ipynb` with the
-same number are two versions of the same step: the `.py` is the reference, the notebook the interactive version
-with outputs (they have drifted apart in places).
+The two-digit number gives the order; the letter orders files within a step. All data is IM (natural images), so
+script names do not carry `IM_`.
 
 | folder | files | what it does |
 |---|---|---|
-| `00_deprecated` | | Not maintained, do not import from here. `00a_run_pipeline.py`: the old runner (loops over `RUN_NAME_S` × `data.areas_of_interest`, writes `current_vals` into `run_config.yaml`, sets per-area `max_jitter`/`grid_mean_predictor` in `model_configs/`, runs 04a → 04b → 05a → 06a → 07a; paths kept up to date). Pre-pipeline notebooks from `adrian_sensorium` (will not run as is), Piz Daint SLURM job scripts (`cluster/`), an old model config |
-| `01_data_visualization` | `01a_just_load_a_session.py` | How to load sessions with `utils.session_info` (`load_sessions`, `filter_sessions`) |
-| `02_response_statistics` | | (empty) |
-| `03_linear_RF` | | (empty) |
-| `04_sensorium_preprocessing` | `04a_IM_dataconversion` | Loads the IM sessions from `data.INPUT_FOLDER` (Procdata), writes the Sensorium-style per-trial file tree (images, responses, behavior, pupil center, meta) to `<RUN_FOLDER>/data_preprocessed/` |
+| `00_datasets` | `00a_create_datasets.py` | Per IM session: deconv/meanF `respmat` (neurons × trials), trial-averaged `psth` (−1 to 2 s), per-trial running, face motion, pupil area/x/y; saves pickled `Session`s to `2_pipeline/00a_create_datasets/out/` (local). Load with `utils.datasets.load_dataset` |
+| `01_data_visualization` | `01a_just_load_a_session.py` | Overview of all IM sessions (image repeats, RF mapping); loads one IM session and prints how sessiondata, trialdata (onsets, image identity, repeats), celldata, calcium, behavior and video data are organized; no plots |
+| | `01b_example_trace.py` | Example neuron traces, onset-aligned responses, raster, behavior excerpt, pupil area |
+| | `01c_natural_images.py` | Natural images on the screen in degrees (square pixels) and the right half used by the model |
+| | `01d_pupil_position.py` | Eye movements to the images (as rf-geometry 11a/11b): pupil x, y, area and speed around onset, image specificity, saccades, x/y position distributions; per-session cache in `store/` |
+| `02_response_statistics` | `02a_response_statistics.py` | From the 00a datasets: quality (reliability, SNR, event rate, noise, skew) and sparseness/selectivity metrics per area × labeled, their correlations, reliability per session |
+| `03_linear_RF` | `03a_linearRF.py` | Linear (ridge) RFs from the natural-image responses for the two RF-mapped sessions; 2D Gaussian fit as the rf-geometry v2 sparse-noise fit (`rf_lib.fit_rf_robust`, shuffle-null r2 threshold, split-half distance); example neurons; RF centers vs the mapped sparse-noise RFs; cache in `store/` |
+| | `03b_LNP.py` | Linear-nonlinear-Poisson models of the responses |
+| `04_sensorium_preprocessing` | `04a_dataconversion` | Loads the IM sessions from `data.INPUT_FOLDER` (Procdata), writes the Sensorium-style per-trial file tree (images, responses, behavior, pupil center, meta) to `<RUN_FOLDER>/data_preprocessed/` |
 | | `04b_preprocess_data` | Copies that to `<RUN_FOLDER>/data`, merges trial files (`merged_data/`), trial order, history and behavioral-state regressors (RRR + NMF), ensemble tiers |
-| | `04c_image_processing_Joan.ipynb` | Exploratory image processing (Joan) |
 | `05_training` | `05a_train_models.py` | Starts `05b_train_model.py` once per ensemble member (`dev.num_models`, max 5) |
 | | `05b_train_model.py` | Trains one model; saves `<RUN_FOLDER>/config_m4_ens<i>/{config.yaml,saved_model_v1.pth}` |
-| `06_evaluation` | `06a_evaluate.py`, `06b_evaluate_and_submit.ipynb` | Ensemble prediction performance per area/labeled cells, RF location of the model readouts vs mapped RFs; `results/`, `Plots/rf_analysis/` |
+| `06_evaluation` | `06a_evaluate.py` | Ensemble prediction performance per area/labeled cells, RF location of the model readouts vs mapped RFs; `results/`, `Plots/rf_analysis/` |
 | `07_MEIs` | `07a_generateMEIs.py` | Selects the best-predicted neurons of `MEIs.session_id/session_date` (+ labeled cells), MEIs by gradient ascent on the ensemble; `meis_top<N>_ensemble.pth`, `meis_model_<i>.pth`, `MEI_Bonsai_images/<cell_id>.jpg` (and a copy to `MEIs.local_output_folder` for the Bonsai rig) |
 | | `07b_generateMEIsMultiple.py` | Same, for every dataset of the run (`<RUN_FOLDER>/<data_key>/`) |
-| | `07c_GenerateMEIs.ipynb` | Notebook version |
-| `08_match_MEIs` | `08b_match_MEIs.ipynb` | After the in-vivo validation session: responses of the MEI neurons (`results/cell_ids.csv`) to their MEIs vs other images |
-| | `08a_match_MEIs.py` | Unfinished script version: only runs if `MEIs.validate_MEIs`, loads the sessions and RFs and stops there |
-| `09_UMAP` | `09a_UMAP_analysis.ipynb` | UMAP/clustering of the MEIs, V1 vs PM, labeled vs unlabeled, dark-reared |
-| `10_Fourier` | `10a_Fourier_analysis.ipynb` | 2-D Fourier analysis (spatial frequency) of the MEIs, V1 vs PM |
+| `08_match_MEIs` | `08a_match_MEIs.py` | Unfinished: only runs if `MEIs.validate_MEIs`, loads the validation sessions and RFs and stops there (the full analysis was the notebook 08b, in git history) |
+| `99_deprecated` | | Not maintained, do not import from here. `00a_run_pipeline.py`: the old runner (loops over `RUN_NAME_S` × `data.areas_of_interest`, writes `current_vals` into `run_config.yaml`, sets per-area `max_jitter`/`grid_mean_predictor` in `model_configs/`, runs 04a → 04b → 05a → 06a → 07a; paths kept up to date). Pre-pipeline scripts from `adrian_sensorium` (will not run as is), Piz Daint SLURM job scripts (`cluster/`), an old model config |
 
 ### `2_pipeline/runs/<RUN_NAME>/` — run folders
 
@@ -115,13 +114,14 @@ others can generate MEIs from them; add new ones the same way only when they sho
   `regress_lib.py` (ridge `LM`, `EV`, decoders), `shuffle_lib.py`; `rf_lib.linear_RF_cv`. They are copies, not
   kept in sync with shared-gain. `statannotations` is not installed (it clashes with seaborn 0.13):
   `plot_lib.Annotator` is a stub that raises when used.
+- `datasets.py` — `load_dataset(session_ids=None)`, `save_session`: the per-session IM datasets of 00a.
 - `paths.pipeline_dir(script, 'out'|'store')` — output folder of an analysis script, `2_pipeline/<script>/`.
 - `mapping.py` — vendored rastermap code (not imported anywhere; `explorefigs.py` uses the pip `rastermap`).
 
 ## Conventions
 
 - **Everything runs from the repo root.** Paths in `run_config.yaml` and the scripts (`run_config.yaml`,
-  `model_configs/...`, `2_pipeline/runs/...`) are relative to it. Every script/notebook starts with
+  `model_configs/...`, `2_pipeline/runs/...`) are relative to it. Every script starts with
   ```python
   from utils.paths import goto_repo_root
   current_path = goto_repo_root()   # chdir to the root, root first on sys.path

@@ -540,7 +540,7 @@ def estimate_rf_IM(ses,show_fig=False):
 #     return sessions
 
 
-# --- Copied from the shared-gain repo (sharedgain/utils/rf_lib.py); used by 1_scripts/03_linear_RF/03b_IM_LNP.py ---
+# --- Copied from the shared-gain repo (sharedgain/utils/rf_lib.py); used by 1_scripts/03_linear_RF/03b_LNP.py ---
 def linear_RF_cv(Y, IMdata, lam=0.05,nsub=3,kfold=2):
     """
     Compute a linear approximation of the receptive field (RF) from the natural image responses
@@ -597,3 +597,85 @@ def linear_RF_cv(Y, IMdata, lam=0.05,nsub=3,kfold=2):
     cRF         = np.reshape(B_hat, (Ly,Lx, N)) #reshape the low rank coefficients to the image space
 
     return cRF,Y_hat
+
+
+#%% 2D Gaussian fit of RF maps, from rf-geometry (rfgeometry/preprocessing/locate_rf_v2.py, the v2 sparse-noise fit)
+from scipy.optimize import curve_fit
+from scipy.ndimage import gaussian_filter
+
+# Natural images (68 x 270 px) on the screen, as utils/rf_lib.plot_rf_screen and 01c: row 0 is the top.
+IM_AZ_LIMS  = [-135, 135]
+IM_EL_LIMS  = [-16.7, 50.2]
+
+
+def gaussian_2d(xy, x0, y0, sigma_x, sigma_y, amplitude, offset):
+    x, y = xy
+    return offset + amplitude * np.exp(-(((x - x0) ** 2) / (2 * sigma_x ** 2) + ((y - y0) ** 2) / (2 * sigma_y ** 2)))
+
+
+def fit_rf_robust(m):
+    """2D Gaussian fit of one map with a data-driven start and bounded parameters (rf-geometry locate_rf_v2).
+
+    Start: center at the maximum, sigma = radius of the area above half maximum, offset = median of the map,
+    amplitude = max - median. Bounds: center within the grid, sigma 0.5 pixel to nx/4 (x) and ny/2 (y),
+    amplitude and offset 0-1 (scale the map to 0-1 first).
+    Returns x, y, sigma_x, sigma_y (pixels, column/row index units), r2; NaN if the fit fails."""
+    if not np.all(np.isfinite(m)):
+        return np.full(5, np.nan)
+    ny, nx  = m.shape
+    y, x    = np.mgrid[:ny, :nx]
+    off0    = np.median(m)
+    amp0    = max(m.max() - off0, 1e-6)
+    iy, ix  = np.unravel_index(np.argmax(m), m.shape)
+    s0      = np.sqrt(np.sum(m > off0 + amp0 / 2) / np.pi)
+    lb      = [-0.5, -0.5, 0.5, 0.5, 0, 0]
+    ub      = [nx - 0.5, ny - 0.5, nx / 4, ny / 2, 1, 1]
+    p0      = np.clip([ix, iy, s0, s0, amp0, off0], np.array(lb) + 1e-6, np.array(ub) - 1e-6)
+    try:
+        popt, _ = curve_fit(gaussian_2d, (x.ravel(), y.ravel()), m.ravel(), p0=p0, bounds=(lb, ub), maxfev=2000)
+        r2      = r2_score(m.ravel(), gaussian_2d((x.ravel(), y.ravel()), *popt))
+        return np.r_[popt[:4], r2]
+    except Exception:
+        return np.full(5, np.nan)
+
+
+def linear_rf_maps(cRF, sigma=1):
+    """Maps to fit from linear RFs (Ly, Lx, N): |weights|, smoothed with a Gaussian (sigma in pixels of cRF),
+    scaled to 0-1 per neuron (as fit_2dgauss_cRF, which fitted the smoothed |cRF|)."""
+    maps = gaussian_filter(np.abs(cRF), sigma=(sigma, sigma, 0))
+    mn   = maps.min(axis=(0, 1), keepdims=True)
+    mx   = maps.max(axis=(0, 1), keepdims=True)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        return (maps - mn) / (mx - mn)
+
+
+def fit_maps(maps, n_jobs=-2):
+    """Fit every neuron's map (Ly, Lx, N) with fit_rf_robust: (N, 5) x, y, sigma_x, sigma_y (pixels), r2."""
+    from joblib import Parallel, delayed
+    N = maps.shape[2]
+    if n_jobs == 1:
+        out = [fit_rf_robust(maps[:, :, n]) for n in range(N)]
+    else:
+        out = Parallel(n_jobs=n_jobs, batch_size=16)(delayed(fit_rf_robust)(maps[:, :, n]) for n in range(N))
+    return np.array(out).reshape(N, 5)
+
+
+def im_grid_to_screen(fits, col0=0, nsub=1, nrows_full=68, ncols_full=270):
+    """Fit of a linear RF on the (cropped, subsampled) natural image -> az, el, sigma_x, sigma_y in deg.
+
+    The map was made from img[::nsub, col0::nsub]: map column j is image column col0 + j * nsub, map row i is
+    image row i * nsub (row 0 = top). Pixel k spans [k, k + 1] pixel widths from the image edge (center k + 0.5)."""
+    wdeg    = np.diff(IM_AZ_LIMS)[0] / ncols_full
+    hdeg    = np.diff(IM_EL_LIMS)[0] / nrows_full
+    az      = IM_AZ_LIMS[0] + (col0 + fits[:, 0] * nsub + 0.5) * wdeg
+    el      = IM_EL_LIMS[1] - (fits[:, 1] * nsub + 0.5) * hdeg
+    return az, el, fits[:, 2] * nsub * wdeg, fits[:, 3] * nsub * hdeg
+
+
+def map_extent(col0, nsub, Ly, Lx, nrows_full=68, ncols_full=270):
+    """imshow extent [az0, az1, el0, el1] (deg) of a map made from img[::nsub, col0::nsub] (Ly x Lx)."""
+    wdeg    = np.diff(IM_AZ_LIMS)[0] / ncols_full
+    hdeg    = np.diff(IM_EL_LIMS)[0] / nrows_full
+    az0     = IM_AZ_LIMS[0] + (col0 - (nsub - 1) / 2) * wdeg
+    el1     = IM_EL_LIMS[1] + (nsub - 1) / 2 * hdeg
+    return [az0, az0 + Lx * nsub * wdeg, el1 - Ly * nsub * hdeg, el1]
