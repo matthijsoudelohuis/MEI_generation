@@ -24,6 +24,9 @@ def  get_data_folder():
     elif user == 'ULTINTELLIGENCE':
         DATA_FOLDER = 'C:\\Users\\asimo\\Documents\\BCCN\\Lab Rotations\\Petreanu Lab\\molanalysis\\data'
 
+    elif user == 'HERSENINSTITUUT':
+        DATA_FOLDER = 'C:/Procdata'
+
     return DATA_FOLDER
 
 
@@ -119,6 +122,9 @@ def get_local_drive():
 
     elif user == 'ULTINTELLIGENCE':
         LOCAL_DRIVE = 'C:/'
+
+    elif user == 'HERSENINSTITUUT':
+        LOCAL_DRIVE = 'C:/Users/oude.lohuis'
 
     return LOCAL_DRIVE
 
