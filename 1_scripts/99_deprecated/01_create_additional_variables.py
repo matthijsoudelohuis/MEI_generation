@@ -1,3 +1,9 @@
+"""
+Adrian Roggenbach's notebook, converted to a script, that merged the trial files, extracted the trial order and
+built the history and behavioral-state regressors for the Sensorium data. Superseded by 04b_preprocess_data.py,
+which contains the same steps. It uses the old sensorium package and folder layout, so it does not run as is.
+"""
+
 # %% [markdown]
 # # Create additional variables
 

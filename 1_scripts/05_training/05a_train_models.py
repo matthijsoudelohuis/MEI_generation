@@ -1,3 +1,9 @@
+"""
+Trains the model ensemble of a run: runs 05b_train_model.py once per member (dev.num_models in run_config.yaml,
+at most 5). Member i uses model_configs/config_m4_ens<i>.yaml, with its own seed and ensemble tier, and the data
+in <RUN_FOLDER>/data from 04b. Each trained model is saved in <RUN_FOLDER>/config_m4_ens<i>/. Needs a GPU.
+"""
+
 import os 
 import sys
 import subprocess

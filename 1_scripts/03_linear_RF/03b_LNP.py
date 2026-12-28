@@ -1,10 +1,16 @@
 """
-Linear-nonlinear-Poisson (LNP) models of natural-image responses: ridge-regression RFs,
-nonlinearity fits, example neurons, predicted vs observed response distributions and RF
-explained variance.
+Fits linear-nonlinear-Poisson (LNP) models to the natural-image responses of an example session.
+The linear stage is a ridge-regression RF on the image pixels; the output nonlinearity (softplus and others,
+utils.nonlin_lib) is then fitted to the stimulus drive of that RF.
+An extended model adds the population rate of the other neurons as an additive input.
+Figures show example neurons, the fitted nonlinearities, predicted vs observed response distributions and the
+variance explained by the RF models.
 """
 
-#%% 
+#%%
+from utils.paths import goto_repo_root
+current_path = goto_repo_root()
+
 import os
 import numpy as np
 import pandas as pd

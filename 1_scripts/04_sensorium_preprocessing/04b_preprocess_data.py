@@ -1,3 +1,12 @@
+"""
+Second step of the model pipeline: copies <RUN_FOLDER>/data_preprocessed to <RUN_FOLDER>/data and adds what the
+models need. It merges the per-trial files into one array per variable (merged_data/) and saves the order of the
+trials in time. It builds the regressors of the modulator: the history of the neural activity (mean over the past
+1-30 trials) and the behavioral state (reduced-rank autoregression of the activity, then NMF to 10 factors).
+Last, it writes the ensemble tiers: one train/validation shuffle per ensemble member, with the test trials fixed.
+Created by Anastasia Simonoff (October 2024) from the notebooks of Adrian Roggenbach.
+"""
+
 import sys
 import os
 import shutil
@@ -37,10 +46,6 @@ else:
 # copy data to the run folder
 print(f'Copying data from {INPUT_FILES} to {RUN_FOLDER}/data')
 shutil.copytree(INPUT_FILES, f'{RUN_FOLDER}/data')
-
-# Created by Anastasia Simonoff for the Leopoldo Petreanu lab at the Champalimaud Centre for the Unknown.
-# Created on 11 Oct 2024
-# Based off of work by Adrian Roggenbach
 
 # Create additional variables
 

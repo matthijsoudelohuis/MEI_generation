@@ -1,12 +1,10 @@
 """
-Natural-image (IM) session: what the activity and behavior look like over time.
-- Activity of example neurons (the most reliable ones in V1 and PM) during an excerpt of image presentations
-- Their responses aligned to image onset, to all images and to their preferred images
-- Raster of many neurons over the same excerpt
-- Behavioral variables (running, face motion, pupil) over an excerpt, with population activity
-- Pupil area over the whole session and around image onset
-Further down: response-triggered average images per neuron and older exploratory plots.
-How the data is organized: see 01a.
+Shows what activity and behavior look like over time in an example natural-image (IM) session.
+It plots the most reliable V1 and PM neurons over an excerpt of image presentations, their onset-aligned
+responses to all images and to their preferred images, and a raster of many neurons over the same excerpt.
+It also plots the behavioral variables (running, face motion, pupil) over an excerpt together with the population
+activity, and pupil area over the whole session and around image onset. Further down are response-triggered
+average images and older exploratory plots; how the data is organized is in 01a.
 """
 
 #%%

@@ -1,16 +1,10 @@
 """
-A few of the natural images as they appear on the screen, in the correct aspect ratio.
-
-The image set (naturalimages/images_natimg2800_all.mat) has 2800 images of 68 x 270 pixels (uint8).
-Each image fills the whole display: azimuth -135 to 135 deg, elevation -16.7 to 50.2 deg (the screen
-extent used in utils/rf_lib.plot_rf_screen), with the monitor edges at azimuth -45 and 45 deg.
-That is 1.0 deg per pixel horizontally and 0.98 deg per pixel vertically, so drawing the image over
-this extent with equal axis scaling shows each pixel (nearly) square, as on the screen.
-Each image is made of three 90-deg panels, one per monitor; the outer panels are rotated/mirrored
-versions of the middle one.
-The models (04a onwards) only use the right half: azimuth 0 to 135 deg, 68 x 135 pixels (half of the
-middle monitor and the right monitor). Note that utils.imagelib.load_natural_images(onlyright=True)
-cuts differently: from column 180, i.e. only the right monitor (azimuth 45 to 135 deg).
+Shows a few of the natural images as they appear on the screen, with square pixels.
+Each image (68 x 270 pixels) fills the three monitors: azimuth -135 to 135 deg and elevation -16.7 to 50.2 deg
+(1.0 x 0.98 deg per pixel), with the monitor edges at azimuth -45 and 45 deg.
+The models (04a onwards) use only the right half, azimuth 0 to 135 deg (68 x 135 pixels).
+Note that utils.imagelib.load_natural_images(onlyright=True) cuts from column 180 instead, which keeps only the
+right monitor (azimuth 45 to 135 deg).
 """
 
 #%%
@@ -21,6 +15,10 @@ import matplotlib.pyplot as plt
 from utils.imagelib import load_natural_images
 from utils.plot_lib import my_savefig
 from utils.paths import pipeline_dir
+
+# Notes: the image set is naturalimages/images_natimg2800_all.mat (2800 images, uint8), the screen extent is the
+# one in utils/rf_lib.plot_rf_screen. Each image is made of three 90-deg panels, one per monitor; the outer panels
+# are rotated/mirrored versions of the middle one.
 
 figdir = pipeline_dir('01c_natural_images', 'out')
 

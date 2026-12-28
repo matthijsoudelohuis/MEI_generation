@@ -1,3 +1,11 @@
+"""
+Generates most exciting inputs (MEIs) for the session to be validated in vivo (MEIs.session_id and session_date
+in run_config.yaml). It loads the trained ensemble, selects the best-predicted neurons (plus labeled cells), and
+optimizes an image per neuron by gradient ascent on the ensemble's predicted response (mei package,
+utils.gradient_ascent). It saves the MEIs (meis_top<N>_ensemble.pth, meis_model_<i>.pth) and one image per neuron
+for the Bonsai rig (MEI_Bonsai_images/<cell_id>.jpg, also copied to MEIs.local_output_folder). Needs a GPU.
+"""
+
 import sys
 import os
 import torch

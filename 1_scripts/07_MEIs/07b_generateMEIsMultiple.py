@@ -1,3 +1,10 @@
+"""
+Generates most exciting inputs (MEIs) as 07a, but for every dataset (session) of the run instead of one.
+For each dataset it selects the best-predicted neurons, optimizes an image per neuron by gradient ascent on the
+ensemble's predicted response, and saves the MEIs and Bonsai images in <RUN_FOLDER>/<data_key>/.
+Needs a GPU.
+"""
+
 import sys
 import os
 import torch

@@ -1,3 +1,12 @@
+"""
+Evaluates the trained ensemble of a run. It loads the models in <RUN_FOLDER>/config_m4_ens<i>/, averages them
+(EnsemblePrediction) and computes the single-trial correlation of the predictions per neuron, for the ensemble and
+each member, split by dataset, area and labeled cells (plots and tables in <RUN_FOLDER>/results/).
+It saves each neuron's readout position (Gaussian mean, covariance, jitter) per dataset
+(results/neuron_stats_<dataset>.pkl) and plots these positions over the imaging plane (Plots/rf_analysis/).
+With data.map_to_ground_truth it also compares them with the sparse-noise RFs of the ground-truth session. Needs a GPU.
+"""
+
 import sys
 import os
 import torch
@@ -555,15 +564,6 @@ for i in range(num_models):
     # df_desc_list[i].to_csv(f'notebooks/submission_m4/results/validation_pred_description_{i}.csv', index = False)
     df_desc_list[i].to_csv(f'{RUN_FOLDER}/results/validation_pred_description_{i}.csv', index=False)
 
-# get index in folders for LPE10885/2023_10_20 if it exists
-true_idx = None
-for idx, folder in enumerate(folders):
-    if 'LPE10885/2023_10_20' in folder:
-        true_idx = idx
-        break
-
-num_neurons = df_desc['Single Trial Correlation']['count'].iloc[true_idx].astype(int)
-
 areas = [area_of_interest]
 sig_thr = 0
 r2_thr  = np.inf
@@ -573,7 +573,12 @@ rf_type = 'Ftwin'
 os.makedirs(f'{RUN_FOLDER}/Plots/rf_analysis', exist_ok=True)
 os.makedirs(f'{RUN_FOLDER}/results/', exist_ok=True)
 
-for ises, dataset_name_full in enumerate(np.sort(df['dataset_name_full'].unique())):
+# Sessions by session_id: 04a can leave sessions out of the run (e.g. no behavior data), so the loaded sessions
+# and the datasets of the run do not line up by position. Dataset names are <animal>-<session_id>-0.
+session_index = {ses.sessiondata['session_id'][0]: i for i, ses in enumerate(sessions)}
+
+for dataset_name_full in np.sort(df['dataset_name_full'].unique()):
+    ises = session_index[dataset_name_full.split('-')[1]]
     areas = [area_of_interest]
     sig_thr = 0
     r2_thr  = np.inf

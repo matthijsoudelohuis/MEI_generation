@@ -1,6 +1,10 @@
 """
-Compares receptive-field positions estimated from sparse-noise mapping (RF protocol) with
-those estimated from natural-image responses, and plots retinotopy within V1 and PM.
+Compares receptive-field positions in session LPE10885_2023_10_20 from sparse-noise mapping, from the readout
+of the model (digital twin) and from the response-triggered average image, and plots retinotopy in V1 and PM.
+The model readout positions are read from neuron_stats csv files at a hard-coded path (E:/Procdata/...), not from
+the pkl files that 06a writes. Older exploratory script: several calls do not match the current utils.rf_lib
+(sig_thr arguments, estimate_rf_IM on a list of sessions), so it does not run through as is.
+03a does the linear-RF vs sparse-noise comparison for both RF-mapped sessions.
 """
 
 #%% Imports

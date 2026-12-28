@@ -1,3 +1,10 @@
+"""
+Meant for after the in-vivo validation session: compares the responses of the MEI neurons to their own MEIs
+with their responses to other images. Unfinished: it only runs if MEIs.validate_MEIs is set in run_config.yaml,
+loads the validation sessions and their RFs, and stops there. The full analysis was the notebook
+08b_match_MEIs.ipynb (removed in December 2026, still in git history).
+"""
+
 import sys
 import os
 import torch

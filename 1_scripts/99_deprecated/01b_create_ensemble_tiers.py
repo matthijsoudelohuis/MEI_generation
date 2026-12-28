@@ -1,3 +1,9 @@
+"""
+Adrian Roggenbach's notebook, converted to a script, that made the ensemble tier file: one train/validation
+shuffle per ensemble member with the test trials fixed. Superseded by the last part of 04b_preprocess_data.py.
+It uses the old folder layout, so it does not run as is.
+"""
+
 # %% [markdown]
 # # Create ensemble tier file
 

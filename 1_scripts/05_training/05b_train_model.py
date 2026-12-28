@@ -1,8 +1,10 @@
-""" Script to train a sensorium model
-
-Adrian 2022-10-03 """
-
-print('Running script train_model.py')
+"""
+Trains one model of the ensemble (the Sensorium 2022 model as adapted by Adrian Roggenbach, 2022).
+It builds the dataloaders and the model named in model_configs/<model_name>.yaml (copied into the save folder),
+trains it with the trainer of that config, and saves the weights to <save_location>/<model_name>/saved_model_v1.pth.
+It then predicts all trials and saves the correlation per neuron and data split (csv) and the predictions (npy).
+Called by 05a with the model name, run folder, data folder and whether to start the readout from the mean activity.
+"""
 
 import sys
 import os
@@ -25,6 +27,8 @@ sys.path.insert(0, '.')  # hacky solution for now, TODO: fix
 
 from utils.sensorium.utility.training import read_config, print_t, set_seed
 from utils.sensorium.utility import prediction
+
+print('Running script 05b_train_model.py')
 
 # read command line arguments
 parser = argparse.ArgumentParser()

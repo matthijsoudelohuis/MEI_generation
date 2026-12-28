@@ -1,24 +1,10 @@
 """
-Response statistics of V1 and PM neurons to natural images (IM), all sessions pooled.
-Starts from the datasets of 00a (deconv/meanF respmat, tuning metrics in celldata, see
-1_scripts/00_datasets/00a_create_datasets.py for their definitions).
-
-Figures (2_pipeline/02a_response_statistics/out/):
-1. Quality metrics: response reliability (tuning_SNR, corr_half, rel_half) and the cell quality from
-   suite2p/preprocessing (event_rate, noise_level, skew, iscell_prob)
-2. Sparseness and selectivity: lifetime sparseness, selectivity index, Gini coefficient, Fano factor
-   (1 and 2: normalized density histograms per area (color) x labeled (dashed) / unlabeled (solid) neurons)
-3. Relationships between the metrics: Spearman correlation matrix per area, and scatter plots of key pairs
-4. Reliability per session (median corr_half, V1 vs PM)
-
-Metric notes:
-- corr_half: correlation, across the 2800 images, of the responses to the first and second showing.
-  Under the null (no image tuning) its SD is ~1/sqrt(2800) = 0.019, so r > 0.06 is p < 0.001 (one-sided).
-- 'sparseness' in celldata is the activity ratio A = <r>^2 / <r^2> over trials (low = sparse). Here it is
-  turned into the lifetime sparseness of Vinje & Gallant 2000, S = (1 - A) / (1 - 1/n), 0 = dense, 1 = sparse.
-- selectivity_index = (max - mean) / (max + mean) over single trials: close to 1 for almost all neurons
-  (the max of 5600 noisy trials), so it separates neurons poorly.
-- fano_factor = var / mean of the single-trial responses (on deconv/meanF, so not in spike-count units).
+Response statistics of V1 and PM neurons to natural images (IM), all sessions pooled, from the 00a datasets.
+It shows normalized density histograms, per area and for labeled and unlabeled neurons, of the quality metrics
+(tuning SNR, split-half reliability, event rate, noise level, skew, iscell probability) and of sparseness and
+selectivity (lifetime sparseness, selectivity index, Gini coefficient, Fano factor).
+It also shows how the metrics relate (Spearman correlation matrices and scatter plots) and the reliability per
+session. Figures and a table of medians go to 2_pipeline/02a_response_statistics/out/.
 """
 
 #%%
@@ -34,6 +20,15 @@ from scipy.stats import spearmanr
 from utils.datasets import load_dataset
 from utils.plot_lib import panel_figsize, my_savefig, get_clr_areas
 from utils.paths import pipeline_dir
+
+# Notes on the metrics:
+# - corr_half: correlation, across the images, of the responses to the first and second showing. Without image
+#   tuning its SD is ~1/sqrt(2800) = 0.019, so r > 0.06 is p < 0.001 (one-sided).
+# - 'sparseness' in celldata is the activity ratio A = <r>^2 / <r^2> over trials (low = sparse). Here it is turned
+#   into the lifetime sparseness of Vinje & Gallant 2000, S = (1 - A) / (1 - 1/n): 0 = dense, 1 = sparse.
+# - selectivity_index = (max - mean) / (max + mean) over single trials: close to 1 for almost all neurons (the max
+#   of 5600 noisy trials), so it separates neurons poorly.
+# - fano_factor = var / mean of the single-trial responses (on deconv/meanF, so not in spike-count units).
 
 savedir = pipeline_dir('02a_response_statistics', 'out')
 

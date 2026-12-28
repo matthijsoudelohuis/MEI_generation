@@ -1,3 +1,14 @@
+"""
+First step of the model pipeline: converts the IM sessions in data.INPUT_FOLDER (Procdata) into the Sensorium
+file tree that the dataloaders read, in <RUN_FOLDER>/data_preprocessed/.
+Per session and trial it saves the image (right half, 68 x 135 pixels), the deconvolved responses of the neurons
+of current_vals.data.area_of_interest, the behavior (pupil area, its derivative, running speed) and the pupil
+center, with statistics per variable in meta/ and neuron and trial info (including train/validation/test tiers).
+It also saves a starting RF position per neuron from the response-triggered average image (meta/neurons/rf_data.pt)
+for the readout. Settings come from run_config.yaml; the run folder is deleted first.
+Matthijs Oude Lohuis (2023, Champalimaud Center) and Anastasia Simonoff (2024, BCCN Berlin).
+"""
+
 import os
 import logging
 from sklearn.preprocessing import normalize
@@ -17,6 +28,9 @@ from utils.get_data_folder import get_local_drive
 import shutil
 import torch
 
+# Set working directory to root of repo
+from utils.paths import goto_repo_root  # repo root from the installed package, not from the cwd
+current_path = goto_repo_root()
 
 # If you want to save a subset of the data, define these manually here. All three variables have to be defined. Else, leave this blank
 
@@ -25,19 +39,6 @@ import torch
 # folders = [os.path.join(INPUT_FOLDER, 'LPE10885')]
 # files = [[folder, os.path.join(folder, '2023_10_20')]
 #          for folder in folders]
-
-# Imports
-# -*- coding: utf-8 -*-
-"""
-This script analyzes neural and behavioral data in a multi-area calcium imaging
-dataset with labeled projection neurons. The visual stimuli are natural images.
-Matthijs Oude Lohuis, 2023, Champalimaud Center
-Anastasia Simonoff, 2024, Bernstein Center for Computational Neuroscience Berlin
-"""
-
-# Set working directory to root of repo
-from utils.paths import goto_repo_root  # repo root from the installed package, not from the cwd
-current_path = goto_repo_root()
 
 run_config = read_config('run_config.yaml') # Must be set
 print(run_config)
@@ -185,23 +186,13 @@ for i, (sess, sess_obj) in enumerate(zip(session_list, sessions)):
 
     if np.isnan(pupil_size).all() or np.isnan(change_of_pupil_size).all() or np.isnan(locotomion_speed).all():
         logger.warning(
-            f'All values in behavior data for session {sess[0]}/{sess[1]} are NaN. Session will be removed.')
+            f'All values in behavior data for session {sess[0]}/{sess[1]} are NaN. Session is left out of this run (its data in INPUT_FOLDER is kept).')
         # Drop session from list
         # session_list = np.delete(session_list, i, axis=0)
         # sessions = np.delete(sessions, i, axis=0)
         idx_to_delete.append(i)
-        # Remove folder
-        shutil.rmtree(folder_base)
-        try:
-            os.rmdir(folder_base)
-        except FileNotFoundError:
-            pass
-        try:
-            shutil.rmtree(f'{INPUT_FOLDER}/{sess[0]}/{sess[1]}/')
-            if len(os.listdir(f'{INPUT_FOLDER}/{sess[0]}')) == 0:
-                os.rmdir(f'{INPUT_FOLDER}/{sess[0]}/')
-        except FileNotFoundError:
-            pass
+        # Remove only this run's converted copy; the session's data in INPUT_FOLDER (Procdata) is never touched.
+        shutil.rmtree(folder_base, ignore_errors=True)
         continue
 
     behavior = np.hstack((pupil_size, change_of_pupil_size, locotomion_speed))

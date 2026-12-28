@@ -1,22 +1,10 @@
 """
-Pupil position (eye movements) during the natural images (IM), as the eye-movement analyses of the rf-geometry
-repo (11a_run_eye_trials, 11b_ana_eye_stimulus) for the gratings.
-Questions: how much does the eye move in response to an image (and is that image-specific), are saccades triggered
-by image onset, and how is the pupil position distributed in x and y?
-
-Pupil x, y are in camera pixels (face camera, one eye); how x / y map onto nasal-temporal / up-down is not stored
-with the data. Images are on for ~0.76 s, every ~1.38 s.
-
-Part 1 (run, cached): per session with pupil tracking, pupil x, y, area and running speed per trial on a common
-time base (T_GRID around image onset, linear interpolation; NaN where the nearest video sample is > 2 frames away),
-saccades (pupil speed > median + SACC_MAD x MAD, sessions with >= 14 Hz video), and the position of every frame.
-Saved to 2_pipeline/01d_pupil_position/store/<session_id>.npz (local).
-Part 2 (figures, 2_pipeline/01d_pupil_position/out/):
-1. Example session: pupil x, y, area around image onset (single trials and mean)
-2. All sessions: mean displacement traces (x, y), pupil speed around onset, speed during the image vs before
-3. Image specificity: displacement per image on the first vs the second showing (correlation across images)
-4. Saccades: rate around image onset, direction distribution
-5. Position distributions: x and y per session, 2D occupancy (all / still / running frames), spread x vs y
+Analyses eye movements during the natural images (IM), as the rf-geometry repo did for gratings (11a, 11b).
+It asks how much the pupil moves in response to an image and whether that is image-specific, whether image
+onset triggers saccades, and how the pupil position is distributed in x and y.
+Part 1 caches pupil x, y, area, running speed and saccades per trial for every session with pupil tracking
+(2_pipeline/01d_pupil_position/store/); part 2 makes the figures and per-session tables in out/.
+Pupil x and y are in face-camera pixels, so how they map onto nasal-temporal and up-down is not known.
 """
 
 #%%
@@ -34,6 +22,16 @@ from scipy.ndimage import gaussian_filter
 from utils.session_info import filter_sessions
 from utils.plot_lib import panel_figsize, my_savefig, shaded_error
 from utils.paths import pipeline_dir
+
+# Notes:
+# - Images are on for ~0.76 s, every ~1.38 s.
+# - Part 1: per trial on a common time base (T_GRID around image onset, linear interpolation; NaN where the
+#   nearest video sample is > 2 frames away); saccades = pupil speed > median + SACC_MAD x MAD, only for sessions
+#   with >= 14 Hz video; plus the position of every frame.
+# - Part 2 figures: 1. example session, pupil x, y, area around onset; 2. all sessions, mean displacement and
+#   pupil speed around onset, speed during the image vs before; 3. image specificity, displacement per image on
+#   the 1st vs the 2nd showing; 4. saccade rate around onset and directions; 5. x and y distributions per session,
+#   2D occupancy (all / still / running frames), spread in x vs y.
 
 storedir    = pipeline_dir('01d_pupil_position', 'store')
 savedir     = pipeline_dir('01d_pupil_position', 'out')

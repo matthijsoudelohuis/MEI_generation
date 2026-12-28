@@ -1,17 +1,9 @@
 """
-How to load one natural-image (IM) session and how its data is organized.
-
-A session is a `Session` object (utils/session.py) with pandas tables read from
-<Procdata>/IM/<animal_id>/<session_date>/*.csv:
-    sessiondata   one row: metadata of the session (animal, areas, imaging rate, ...)
-    trialdata     one row per trial (= one image presentation)
-    celldata      one row per neuron (area, labeling, position, depth, RF fit, ...)
-    calciumdata   imaging frames x neurons (deconvolved or dF/F), timestamps in ts_F
-    behaviordata  running speed (and corridor position) at 100 Hz
-    videodata     face camera: motion energy, video PCs, pupil area and position
-The lazy load gives the first three; the heavy tables are loaded on request.
-Plots of the traces are in 01b.
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Loads one example natural-image (IM) session and prints how its data is organized, without plots.
+It first gives an overview of all IM sessions: the number of images and repeats (2800 images shown twice, or
+from 2024_02 on 2300 twice and 100 ten times) and which sessions also have sparse-noise RF mapping.
+It then walks through sessiondata, trialdata (image onsets, image identity, repeats), celldata, and the
+calcium, behavior and video data of the example session. Plots of the traces are in 01b.
 """
 
 #%%
@@ -22,6 +14,16 @@ import numpy as np
 import pandas as pd
 from utils.session_info import load_sessions, filter_sessions
 from utils.psth import compute_respmat
+
+# Notes: a session is a Session object (utils/session.py) with pandas tables read from
+# <Procdata>/IM/<animal_id>/<session_date>/*.csv:
+#     sessiondata   one row: metadata of the session (animal, areas, imaging rate, ...)
+#     trialdata     one row per trial (= one image presentation)
+#     celldata      one row per neuron (area, labeling, position, depth, RF fit, ...)
+#     calciumdata   imaging frames x neurons (deconvolved or dF/F), timestamps in ts_F
+#     behaviordata  running speed (and corridor position) at 100 Hz
+#     videodata     face camera: motion energy, video PCs, pupil area and position
+# The lazy load gives the first three; the heavy tables are loaded on request.
 
 pd.set_option('display.width', 200)
 pd.set_option('display.max_columns', 12)

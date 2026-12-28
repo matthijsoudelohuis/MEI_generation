@@ -1,24 +1,11 @@
 """
-Builds the preprocessed natural-image (IM) sessions that later analyses load, one file per session
-(as 01a_create_datasets in the rf-geometry repo, but per session).
-
-For each IM session in Procdata (all neurons, no area filter, no high-pass filtering):
-- deconvolved activity divided by each neuron's mean fluorescence (celldata['meanF'])
-- respmat:      neurons x trials, mean activity 0-0.75 s after image onset (Session.load_respmat)
-- psth:         neurons x time bins, activity around image onset (-1 to 2 s) averaged over all trials;
-                t_psth: the time axis (s, nearest imaging frame to each bin)
-- per trial (same window as respmat): respmat_runspeed, respmat_videome (face motion energy),
-  respmat_pupilarea, respmat_pupilx, respmat_pupily (all NaN if the session has no pupil tracking)
-- tuning metrics in celldata (utils.tuning.compute_tuning_wrapper, IM): tuning_SNR (Stringer 2019),
-  corr_half / rel_half (correlation of the responses to the 1st and 2nd showing of each image, and its
-  Spearman-Brown correction), sparseness, selectivity_index, fano_factor, gini_coefficient;
-  trialdata['repetition'] (0 = first, 1 = second showing). All from respmat, so on deconv/meanF.
-  Sessions from 2024_02 on show 2400 images (2300 twice, 100 ten times) instead of 2800 twice; the
-  reliability metrics use the first two showings of every image.
-The raw traces (calciumdata, behaviordata, videodata) are not kept. The per-trial PSTH (neurons x trials x
-time) is not stored either: ~1 GB per session.
-Saves to 2_pipeline/00a_create_datasets/out/dataset_IM_deconv_<session_id>.npz (local, not committed) and an
-overview table sessions_overview.csv. Load with utils.datasets.load_dataset.
+Builds one preprocessed dataset per natural-image (IM) session, which the later analyses load with
+utils.datasets.load_dataset. Per session it stores the deconvolved activity divided by each neuron's mean
+fluorescence as a response matrix (neurons x trials, 0-0.75 s after image onset) and an onset-aligned PSTH
+(-1 to 2 s), plus running speed, face motion and pupil area, x and y per trial. Tuning metrics (tuning SNR,
+split-half reliability, sparseness, selectivity) are added to celldata with utils.tuning.compute_tuning_wrapper.
+The raw traces are not kept; one file per session goes to 2_pipeline/00a_create_datasets/out/ (local), with an
+overview table sessions_overview.csv.
 """
 
 #%%
@@ -31,6 +18,17 @@ import pandas as pd
 from utils.session_info import filter_sessions
 from utils.datasets import save_session, datasets_dir
 from utils.tuning import compute_tuning_wrapper
+
+# Notes:
+# - All neurons, no area filter, no high-pass filtering. psth: neurons x time bins, averaged over all trials;
+#   t_psth is its time axis (s, nearest imaging frame to each bin). Pupil variables are all NaN if the session
+#   has no pupil tracking.
+# - corr_half / rel_half: correlation of the responses to the 1st and 2nd showing of each image, and its
+#   Spearman-Brown correction; trialdata['repetition'] (0 = first, 1 = second showing). All metrics are computed
+#   from respmat, so on deconv/meanF.
+# - Sessions from 2024_02 on show 2400 images (2300 twice, 100 ten times) instead of 2800 twice; the reliability
+#   metrics use the first two showings of every image.
+# - The per-trial PSTH (neurons x trials x time) is not stored: ~1 GB per session.
 
 protocol        = 'IM'
 calciumversion  = 'deconv'

@@ -1,3 +1,9 @@
+"""
+Adrian Roggenbach's notebook, converted to a script, describing how the five ensemble models were trained in
+parallel on the CSCS cluster (job scripts in cluster/). Superseded by 05a_train_models.py and 05b_train_model.py.
+It uses the old folder layout, so it does not run as is.
+"""
+
 # %% [markdown]
 # # Train models
 

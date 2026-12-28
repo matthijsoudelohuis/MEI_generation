@@ -1,3 +1,10 @@
+"""
+Old runner of the whole model pipeline (deprecated). For every run name in RUN_NAME_S and every area in
+data.areas_of_interest it writes current_vals into run_config.yaml, sets the per-area max_jitter and grid-mean
+predictor in model_configs/, and runs 04a, 04b, 05a, 06a and 07a in turn. Kept for reference: set current_vals
+and run the steps directly instead.
+"""
+
 import subprocess
 import os
 import sys
